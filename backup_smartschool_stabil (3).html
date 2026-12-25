@@ -3,6 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SmartSchool — Portal terpadu absensi digital siswa, monitoring orang tua, manajemen nilai wali kelas, dan ujian online sekolah.">
+    <meta name="theme-color" content="#4f46e5">
+    <meta property="og:title" content="SmartSchool — Absensi & Portal Digital Sekolah">
+    <meta property="og:description" content="Portal terpadu absensi digital siswa, monitoring orang tua, ujian online, dan informasi sekolah.">
+    <meta property="og:type" content="website">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f46e5'/%3E%3Cpath d='M32 16L10 27l22 11 18-9v13h4V27L32 16zm-14 19.5V43c0 3.3 6.3 6 14 6s14-2.7 14-6v-7.5l-14 7-14-7z' fill='white'/%3E%3C/svg%3E">
     <title>SmartSchool — Absensi & Portal Digital Sekolah</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -109,8 +115,9 @@
             </nav>
 
             <!-- Footer Sidebar -->
-            <div class="p-3 border-t border-slate-100 text-[11px] text-slate-400 text-center">
-                SmartSchool &copy; 2026
+            <div class="p-3 border-t border-slate-100 text-[11px] text-slate-400 text-center space-y-0.5">
+                <div class="font-medium text-slate-500">SmartSchool &copy; 2026</div>
+                <div class="text-[10px]">Production Build • Cloudflare Ready</div>
             </div>
         </aside>
 
@@ -886,6 +893,32 @@
         let html5QrScanner = null;
         let lastScanCode = '';
         let lastScanTime = 0;
+
+        // Utilitas keamanan untuk mencegah XSS saat merender teks dari DB
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // Tangkap error tak terduga agar aplikasi tetap stabil di production
+        window.addEventListener('error', (event) => {
+            console.error('[SmartSchool Error]:', event.message);
+        });
+        window.addEventListener('unhandledrejection', (event) => {
+            console.error('[SmartSchool Promise Error]:', event.reason);
+        });
+        window.addEventListener('offline', () => {
+            showToast('Koneksi internet terputus. Beralih ke mode data lokal.', false);
+            updateDbBadge(false);
+        });
+        window.addEventListener('online', () => {
+            showToast('Koneksi internet kembali aktif. Menyinkronkan data...');
+            syncAllFromSheetBest();
+        });
 
         let db = JSON.parse(localStorage.getItem('smartschool_db') || 'null') || {
             users: [],
